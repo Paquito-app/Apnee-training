@@ -171,7 +171,9 @@
   // Mode hors-ligne (uniquement quand l'app est servie en ligne, pas en ouvrant le fichier directement)
   if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
     var hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js").then(function(reg){
+    // numéro de build dans l'adresse : chaque nouvelle version est vue comme un nouveau service worker
+    var swUrl = "sw.js?v=" + (typeof APP_BUILD !== "undefined" ? APP_BUILD : "0");
+    navigator.serviceWorker.register(swUrl, {updateViaCache:"none"}).then(function(reg){
       // retour dans l'app : vérifier s'il existe une nouvelle version
       document.addEventListener("visibilitychange", function(){ if(!document.hidden) reg.update().catch(function(){}); });
     }).catch(function(){});

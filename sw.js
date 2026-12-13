@@ -1,5 +1,7 @@
 // Service worker : garde toute l'app en mémoire pour qu'elle marche sans réseau.
 // Le numéro de version vient de js/version.js : augmenter APP_VERSION (ou APP_BUILD pour une retouche) à chaque mise à jour.
+// Build 17 : ce fichier a changé pour que les iPhone déjà installés détectent la mise à jour.
+// Ensuite, index.html enregistre "sw.js?v=APP_BUILD" : inutile de retoucher ce fichier à chaque version.
 importScripts("js/version.js");
 var VERSION = "apnee-v" + APP_VERSION + "-" + APP_BUILD;
 var FILES = [
