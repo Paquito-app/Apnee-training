@@ -103,13 +103,19 @@
       fields: [
         {key:"holdSec", label:"Effort", hint:"Durée d'intensité par round", step:5, min:5, max:300, default:30},
         {key:"restSec", label:"Repos", hint:"Récupération entre les rounds", step:5, min:5, max:300, default:30},
-        {key:"rounds", label:"Rounds", hint:"Nombre de répétitions", step:1, min:2, max:30, default:8, isRounds:true}
+        {key:"rounds", label:"Rounds", hint:"Nombre de répétitions par cycle", step:1, min:2, max:30, default:8, isRounds:true},
+        {key:"cycles", label:"Cycles", hint:"Nombre de cycles (un cycle = tous les rounds)", step:1, min:1, max:10, default:1, isRounds:true},
+        {key:"pauseSec", label:"Pause", hint:"Récupération entre deux cycles", step:10, min:10, max:600, default:60, showIf:function(cfg){ return cfg.cycles > 1; }}
       ],
       build: function(cfg){
-        var seq = [];
-        for(var i=0;i<cfg.rounds;i++){
-          seq.push({type:"hold", dur:cfg.holdSec, round:i+1});
-          if(i < cfg.rounds-1) seq.push({type:"rest", dur:cfg.restSec, round:i+1});
+        var seq = [], cycles = cfg.cycles || 1;
+        for(var c=1;c<=cycles;c++){
+          for(var i=0;i<cfg.rounds;i++){
+            seq.push({type:"hold", dur:cfg.holdSec, round:i+1, cycle:c});
+            if(i < cfg.rounds-1) seq.push({type:"rest", dur:cfg.restSec, round:i+1, cycle:c});
+          }
+          // pause entre deux cycles (à la place du repos qui suivrait le dernier round)
+          if(c < cycles) seq.push({type:"pause", dur:cfg.pauseSec, round:cfg.rounds, cycle:c});
         }
         return seq;
       }
@@ -137,6 +143,7 @@
     remaining: 0,
     running: false,
     totalRounds: 0,
+    totalCycles: 1,
     raf: null,
     wakeLock: null
   };
@@ -271,6 +278,7 @@
     rest: "var(--ready)",
     breathPrep: "var(--effort)",
     recovery: "var(--effort)",
+    pause: "var(--effort)",
     "in": "var(--rest)",
     holdFull: "var(--rest)",
     out: "var(--ready)",
@@ -647,6 +655,7 @@
     proto.fields.forEach(function(f){
       var row = document.createElement("div");
       row.className = "field";
+      row.setAttribute("data-row", f.key);
       row.innerHTML =
         '<div><div class="field-label">'+f.label+'</div><div class="field-hint">'+f.hint+'</div></div>' +
         '<div class="stepper">' +
@@ -707,6 +716,8 @@
     var proto = PROTOCOLS[state.protocol];
     var cfg = state.configs[state.protocol];
     proto.fields.forEach(function(f){
+      var rowEl = setupEl.querySelector('[data-row="'+f.key+'"]');
+      if(rowEl) rowEl.style.display = (f.showIf && !f.showIf(cfg)) ? "none" : "";
       var el = setupEl.querySelector('[data-val="'+f.key+'"]');
       if(!el) return;
       var isWord = f.zeroLabel && cfg[f.key] === 0;
@@ -733,6 +744,7 @@
     var built = proto.build(cfg);
     state.sequence = (proto.kind === "apnea") ? built : [{type:"prepare", dur:PREPARE_SEC, round:0}].concat(built);
     state.totalRounds = cfg.rounds;
+    state.totalCycles = cfg.cycles || 1;
     state.idx = -1;
     state.sessionStart = performance.now();
     state.sessionTotal = 0;
@@ -784,6 +796,7 @@
     else if(isBreath) label = BREATH_LABELS[ph.type];
     else if(ph.type === "breathPrep") label = BREATH_LABELS.breathPrep;
     else if(ph.type === "recovery") label = "RÉCUPÉRATION";
+    else if(ph.type === "pause") label = "PAUSE";
     else if(ph.type === "hold") label = proto.holdLabel;
     else label = "REPOS";
     var timerColor = isBreath ? ((ph.type === "in") ? "var(--rest)" : (ph.type === "out") ? "var(--ready)" : "#FFFFFF") : PHASE_COLORS[ph.type];
@@ -838,6 +851,10 @@
       roundBadge.textContent = "PRÉPARATION";
     } else if(ph.type === "breathPrep" || ph.type === "recovery"){
       roundBadge.textContent = "\u00a0";
+    } else if(ph.type === "pause"){
+      roundBadge.textContent = "AVANT LE CYCLE " + (ph.cycle + 1) + " / " + state.totalCycles;
+    } else if(state.totalCycles > 1 && ph.cycle){
+      roundBadge.textContent = "CYCLE " + ph.cycle + "/" + state.totalCycles + " · ROUND " + ph.round + "/" + state.totalRounds;
     } else {
       roundBadge.textContent = (isBreath ? "CYCLE " : "ROUND ") + ph.round + " / " + state.totalRounds;
     }
@@ -977,7 +994,9 @@
     doneEl.classList.add("active");
     var proto = PROTOCOLS[state.protocol];
     var unit = proto.kind === "breath" ? "cycle" : "round";
-    doneSummary.textContent = proto.name + " · " + state.totalRounds + " " + unit + (state.totalRounds > 1 ? "s complétés" : " complété");
+    doneSummary.textContent = (state.totalCycles > 1 && proto.kind === "cardio")
+      ? proto.name + " · " + state.totalCycles + " cycles de " + state.totalRounds + " rounds complétés"
+      : proto.name + " · " + state.totalRounds + " " + unit + (state.totalRounds > 1 ? "s complétés" : " complété");
     var isCarre = state.protocol === "carre";
     document.getElementById("doneLogo").style.display = isCarre ? "block" : "none";
     var isO2 = state.protocol === "o2";
