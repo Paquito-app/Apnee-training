@@ -103,7 +103,7 @@
       fields: [
         {key:"holdSec", label:"Effort", hint:"Durée d'intensité par round", step:5, min:5, max:300, default:30},
         {key:"restSec", label:"Repos", hint:"Récupération entre les rounds", step:5, min:5, max:300, default:30},
-        {key:"rounds", label:"Rounds", hint:"Nombre de répétitions par cycle", step:1, min:2, max:30, default:8, isRounds:true},
+        {key:"rounds", label:"Rounds", hint:"", step:1, min:2, max:30, default:8, isRounds:true},
         {key:"cycles", label:"Cycles", hint:"Nombre de cycles (un cycle = tous les rounds)", step:1, min:1, max:10, default:1, isRounds:true},
         {key:"pauseSec", label:"Pause", hint:"Récupération entre deux cycles", step:10, min:10, max:600, default:60, showIf:function(cfg){ return cfg.cycles > 1; }}
       ],
