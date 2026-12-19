@@ -366,14 +366,14 @@
   var lungsTicksG = document.getElementById("lungsTicks");
   var WAVE_X = 100, WAVE_SPEED = 14, WAVE_MID = 142, WAVE_AMP = 22;   // point au centre ; 14 unités par seconde
   var LUNGS_TOP = 28, LUNGS_BOT = 102;   // haut et bas des poumons (repère du dessin, 120 × 120)
-  // expiration : jaune orangé en dégradé vers la transparence (voir lungsExpiGrad dans index.html)
+  // inspiration en bleu, expiration en jaune orangé : dégradés vers la transparence (lungsInspiGrad, lungsExpiGrad dans index.html)
   function setLungsLevel(level, expi){
     level = Math.max(0, Math.min(1, level));
     var y = LUNGS_BOT - (LUNGS_BOT - LUNGS_TOP) * level;
     lungsFillRect.setAttribute("y", y.toFixed(2));
     lungsFillRect.setAttribute("height", (LUNGS_BOT - y).toFixed(2));
-    lungsFillRect.setAttribute("fill", expi ? "url(#lungsExpiGrad)" : "var(--rest)");
-    lungsFillRect.setAttribute("fill-opacity", (expi ? level : 0.25 + 0.7 * level).toFixed(2));   // pâle vide, dense plein
+    lungsFillRect.setAttribute("fill", expi ? "url(#lungsExpiGrad)" : "url(#lungsInspiGrad)");
+    lungsFillRect.setAttribute("fill-opacity", level.toFixed(2));   // transparent vide, dense plein
     var sc = 0.88 + 0.12 * level;   // poumons vides à 88 %, pleins à 100 %
     lungsScaleG.setAttribute("transform", "translate(60 42) scale(" + sc.toFixed(3) + ") translate(-60 -42)");
   }
