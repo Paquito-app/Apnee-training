@@ -366,12 +366,14 @@
   var lungsTicksG = document.getElementById("lungsTicks");
   var WAVE_X = 100, WAVE_SPEED = 14, WAVE_MID = 142, WAVE_AMP = 22;   // point au centre ; 14 unités par seconde
   var LUNGS_TOP = 28, LUNGS_BOT = 102;   // haut et bas des poumons (repère du dessin, 120 × 120)
-  function setLungsLevel(level){
+  // expiration : jaune orangé en dégradé vers la transparence (voir lungsExpiGrad dans index.html)
+  function setLungsLevel(level, expi){
     level = Math.max(0, Math.min(1, level));
     var y = LUNGS_BOT - (LUNGS_BOT - LUNGS_TOP) * level;
     lungsFillRect.setAttribute("y", y.toFixed(2));
     lungsFillRect.setAttribute("height", (LUNGS_BOT - y).toFixed(2));
-    lungsFillRect.setAttribute("fill-opacity", (0.25 + 0.7 * level).toFixed(2));   // bleu pâle vide, dense plein
+    lungsFillRect.setAttribute("fill", expi ? "url(#lungsExpiGrad)" : "var(--rest)");
+    lungsFillRect.setAttribute("fill-opacity", (expi ? level : 0.25 + 0.7 * level).toFixed(2));   // pâle vide, dense plein
     var sc = 0.88 + 0.12 * level;   // poumons vides à 88 %, pleins à 100 %
     lungsScaleG.setAttribute("transform", "translate(60 42) scale(" + sc.toFixed(3) + ") translate(-60 -42)");
   }
@@ -399,9 +401,9 @@
     return d;
   }
   // dessine les poumons, la courbe qui défile et le point fixe à l'instant now de la séance
-  function drawLungs(now, color){
+  function drawLungs(now, color, expi){
     var level = lungsLevelAt(now);
-    setLungsLevel(level);
+    setLungsLevel(level, expi);
     var span = (WAVE_X - 8) / WAVE_SPEED;   // secondes visibles de chaque côté du point
     lungsWavePast.setAttribute("d", wavePath(Math.max(0, now - span), now, now));
     lungsWaveNext.setAttribute("d", wavePath(now, now + span, now));
@@ -914,7 +916,7 @@
     phaseUnit.hidden = useTwoToneLabel;
     phaseUnit.textContent = "secondes";
     if(isLungs){
-      drawLungs(ph.t0, timerColor);
+      drawLungs(ph.t0, timerColor, ph.type === "out");
       lungsDigit.textContent = String(Math.ceil(ph.dur));
       lungsDigit.style.fill = timerColor;
     } else if(!isWater){
@@ -982,7 +984,7 @@
 
     if(proto.kind === "lungs"){
       lungsDigit.textContent = String(Math.ceil(remaining));
-      drawLungs(ph.t0 + Math.min(elapsed, ph.dur), ph.type === "in" ? "var(--rest)" : ph.type === "out" ? "var(--ready)" : "#FFFFFF");
+      drawLungs(ph.t0 + Math.min(elapsed, ph.dur), ph.type === "in" ? "var(--rest)" : ph.type === "out" ? "var(--ready)" : "#FFFFFF", ph.type === "out");
     } else if(isWater){
       setBreathDigit(String(Math.ceil(remaining)));
 
