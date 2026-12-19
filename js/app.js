@@ -354,14 +354,59 @@
   var lungsScaleG = document.getElementById("lungsScale");
   var lungsFillRect = document.getElementById("lungsFill");
   var lungsDigit = document.getElementById("lungsDigit");
+  var lungsDot = document.getElementById("lungsDot");
+  var lungsWavePast = document.getElementById("lungsWavePast");
+  var lungsWaveNext = document.getElementById("lungsWaveNext");
+  var lungsTicksG = document.getElementById("lungsTicks");
+  var WAVE_X = 100, WAVE_SPEED = 14, WAVE_MID = 142, WAVE_AMP = 22;   // point au centre ; 14 unités par seconde
   var LUNGS_TOP = 28, LUNGS_BOT = 102;   // haut et bas des poumons (repère du dessin, 120 × 120)
   function setLungsLevel(level){
     level = Math.max(0, Math.min(1, level));
     var y = LUNGS_BOT - (LUNGS_BOT - LUNGS_TOP) * level;
     lungsFillRect.setAttribute("y", y.toFixed(2));
     lungsFillRect.setAttribute("height", (LUNGS_BOT - y).toFixed(2));
+    lungsFillRect.setAttribute("fill-opacity", (0.25 + 0.7 * level).toFixed(2));   // bleu pâle vide, dense plein
     var sc = 0.88 + 0.12 * level;   // poumons vides à 88 %, pleins à 100 %
     lungsScaleG.setAttribute("transform", "translate(60 42) scale(" + sc.toFixed(3) + ") translate(-60 -42)");
+  }
+
+  // niveau des poumons à l'instant t de la séance (en secondes) : 0 = vides, 1 = pleins
+  function lungsLevelAt(t){
+    var seq = state.sequence;
+    for(var i=0;i<seq.length;i++){
+      var p = seq[i];
+      if(t < p.t0 + p.dur){
+        if(t < p.t0) return 0;
+        var e = 0.5 - 0.5 * Math.cos(Math.PI * (t - p.t0) / p.dur);   // plus lent au début et à la fin
+        return p.type === "in" ? e : p.type === "out" ? 1 - e : 0;
+      }
+    }
+    return 0;
+  }
+  function wavePath(a, b, now){
+    var d = "";
+    for(var t=a; t<=b+1e-6; t+=0.05){
+      var x = WAVE_X + (t - now) * WAVE_SPEED;
+      var y = WAVE_MID + WAVE_AMP - 2 * WAVE_AMP * lungsLevelAt(t);
+      d += (d ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+    }
+    return d;
+  }
+  // dessine les poumons, la courbe qui défile et le point fixe à l'instant now de la séance
+  function drawLungs(now, color){
+    var level = lungsLevelAt(now);
+    setLungsLevel(level);
+    var span = (WAVE_X - 8) / WAVE_SPEED;   // secondes visibles de chaque côté du point
+    lungsWavePast.setAttribute("d", wavePath(Math.max(0, now - span), now, now));
+    lungsWaveNext.setAttribute("d", wavePath(now, now + span, now));
+    var ticks = "";
+    for(var s=Math.ceil(Math.max(0, now - span)); s<=now+span; s++){
+      var x = (WAVE_X + (s - now) * WAVE_SPEED).toFixed(1);
+      ticks += '<line x1="'+x+'" y1="139" x2="'+x+'" y2="145"></line>';
+    }
+    lungsTicksG.innerHTML = ticks;
+    lungsDot.setAttribute("cy", (WAVE_MID + WAVE_AMP - 2 * WAVE_AMP * level).toFixed(1));
+    lungsDot.setAttribute("fill", color);
   }
 
   var FACE_R = 68;
@@ -796,7 +841,7 @@
     state.idx = -1;
     state.sessionStart = performance.now();
     state.sessionTotal = 0;
-    state.sequence.forEach(function(p){ state.sessionTotal += p.dur; });
+    state.sequence.forEach(function(p){ p.t0 = state.sessionTotal; state.sessionTotal += p.dur; });   // t0 : début de l'étape dans la séance
     setupEl.classList.add("hidden");
     runEl.classList.add("active");
     doneEl.classList.remove("active");
@@ -863,7 +908,7 @@
     phaseUnit.hidden = useTwoToneLabel;
     phaseUnit.textContent = "secondes";
     if(isLungs){
-      setLungsLevel(ph.type === "out" ? 1 : 0);
+      drawLungs(ph.t0, timerColor);
       lungsDigit.textContent = String(Math.ceil(ph.dur));
       lungsDigit.style.fill = timerColor;
     } else if(!isWater){
@@ -931,8 +976,7 @@
 
     if(proto.kind === "lungs"){
       lungsDigit.textContent = String(Math.ceil(remaining));
-      var e = 0.5 - 0.5 * Math.cos(Math.PI * frac);   // remplissage doux, plus lent au début et à la fin
-      setLungsLevel(ph.type === "in" ? e : ph.type === "out" ? 1 - e : 0);
+      drawLungs(ph.t0 + Math.min(elapsed, ph.dur), ph.type === "in" ? "var(--rest)" : ph.type === "out" ? "var(--ready)" : "#FFFFFF");
     } else if(isWater){
       setBreathDigit(String(Math.ceil(remaining)));
 
