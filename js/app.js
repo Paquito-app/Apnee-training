@@ -100,8 +100,9 @@
       name: "Respiration progressive",
       kind: "lungs",
       fields: [
-        {key:"startSec", label:"Durée de départ", hint:"Inspiration et expiration", step:1, min:1, max:30, default:1},
+        {key:"startSec", label:"Durée de départ", hint:"Inspiration et expiration", step:1, min:1, max:30, default:2},
         {key:"targetSec", label:"Durée visée", hint:"+1 s à chaque palier", step:1, min:1, max:30, default:12},
+        {key:"holdSec", label:"Rétention", hint:"Poumons pleins", step:1, min:0, max:30, default:0, zeroLabel:"Aucune"},
         {key:"reps", label:"Répétitions par palier", hint:"Avant d'ajouter 1 s", step:1, min:1, max:10, default:2, isRounds:true},
         {key:"rounds", label:"Cycles à la durée visée", hint:"Une fois la durée visée atteinte", step:1, min:1, max:50, default:5, isRounds:true}
       ],
@@ -116,12 +117,14 @@
           for(var r=1;r<=cfg.reps;r++){
             var b = "PALIER " + d + " s · " + r + " / " + cfg.reps;
             seq.push({type:"in", dur:d, badge:b});
+            if(cfg.holdSec > 0) seq.push({type:"holdFull", dur:cfg.holdSec, badge:b});
             seq.push({type:"out", dur:d, badge:b});
           }
         }
         for(var c=1;c<=cfg.rounds;c++){
           var bc = "CYCLE " + c + " / " + cfg.rounds + " · " + cfg.targetSec + " s";
           seq.push({type:"in", dur:cfg.targetSec, badge:bc});
+          if(cfg.holdSec > 0) seq.push({type:"holdFull", dur:cfg.holdSec, badge:bc});
           seq.push({type:"out", dur:cfg.targetSec, badge:bc});
         }
         return seq;
@@ -378,7 +381,7 @@
       if(t < p.t0 + p.dur){
         if(t < p.t0) return 0;
         var e = 0.5 - 0.5 * Math.cos(Math.PI * (t - p.t0) / p.dur);   // plus lent au début et à la fin
-        return p.type === "in" ? e : p.type === "out" ? 1 - e : 0;
+        return p.type === "in" ? e : p.type === "out" ? 1 - e : p.type === "holdFull" ? 1 : 0;
       }
     }
     return 0;
