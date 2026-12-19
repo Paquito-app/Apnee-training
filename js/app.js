@@ -96,6 +96,37 @@
         return seq;
       }
     },
+    progressive: {
+      name: "Respiration progressive",
+      kind: "lungs",
+      fields: [
+        {key:"startSec", label:"Durée de départ", hint:"Inspiration et expiration", step:1, min:1, max:30, default:1},
+        {key:"targetSec", label:"Durée visée", hint:"+1 s à chaque palier", step:1, min:1, max:30, default:12},
+        {key:"reps", label:"Répétitions par palier", hint:"Avant d'ajouter 1 s", step:1, min:1, max:10, default:2, isRounds:true},
+        {key:"rounds", label:"Cycles à la durée visée", hint:"Une fois la durée visée atteinte", step:1, min:1, max:50, default:5, isRounds:true}
+      ],
+      check: function(cfg){
+        if(cfg.startSec <= cfg.targetSec) return null;
+        return "La durée de départ dépasse la durée visée : réduisez-la.";
+      },
+      // paliers de la durée de départ à la durée visée (+1 s), puis les cycles à la durée visée
+      build: function(cfg){
+        var seq = [];
+        for(var d=cfg.startSec; d<cfg.targetSec; d++){
+          for(var r=1;r<=cfg.reps;r++){
+            var b = "PALIER " + d + " s · " + r + " / " + cfg.reps;
+            seq.push({type:"in", dur:d, badge:b});
+            seq.push({type:"out", dur:d, badge:b});
+          }
+        }
+        for(var c=1;c<=cfg.rounds;c++){
+          var bc = "CYCLE " + c + " / " + cfg.rounds + " · " + cfg.targetSec + " s";
+          seq.push({type:"in", dur:cfg.targetSec, badge:bc});
+          seq.push({type:"out", dur:cfg.targetSec, badge:bc});
+        }
+        return seq;
+      }
+    },
     hiit: {
       name: "HIIT classique",
       holdLabel: "EFFORT",
@@ -318,6 +349,21 @@
   var clockSweptClipPathEl = document.getElementById("clockSweptClipPath");
   var clockUnsweptClipPathEl = document.getElementById("clockUnsweptClipPath");
 
+  // poumons de la respiration progressive : niveau bleu qui monte et léger gonflement
+  var lungsSvg = document.getElementById("lungsSvg");
+  var lungsScaleG = document.getElementById("lungsScale");
+  var lungsFillRect = document.getElementById("lungsFill");
+  var lungsDigit = document.getElementById("lungsDigit");
+  var LUNGS_TOP = 28, LUNGS_BOT = 102;   // haut et bas des poumons (repère du dessin, 120 × 120)
+  function setLungsLevel(level){
+    level = Math.max(0, Math.min(1, level));
+    var y = LUNGS_BOT - (LUNGS_BOT - LUNGS_TOP) * level;
+    lungsFillRect.setAttribute("y", y.toFixed(2));
+    lungsFillRect.setAttribute("height", (LUNGS_BOT - y).toFixed(2));
+    var sc = 0.88 + 0.12 * level;   // poumons vides à 88 %, pleins à 100 %
+    lungsScaleG.setAttribute("transform", "translate(60 42) scale(" + sc.toFixed(3) + ") translate(-60 -42)");
+  }
+
   var FACE_R = 68;
   var MINOR_R_IN = 74;
   var MINOR_R_OUT = 79;
@@ -454,6 +500,7 @@
   // Les entraînements de la page d'accueil, dans l'ordre (numéro, titre, sous-titre).
   var CHAPTERS = [
     {key:"carre", title:"Respiration carrée", sub:"Inspirer, retenir, expirer"},
+    {key:"progressive", title:"Respiration progressive", sub:"+1 s par palier"},
     {key:"o2",    title:"Table O2",           sub:"Apnée croissante, repos fixe"},
     {key:"co2",   title:"Table CO2",          sub:"Apnée fixe, repos décroissant"},
     {key:"hiit",  title:"HIIT Cardio",        sub:"Effort, repos"},
@@ -490,9 +537,10 @@
   var WATER_STOPS = [[0,1],[14,.92],[30,.75],[46,.52],[62,.3],[78,.13],[92,.03],[100,0]];
   function placeWater(){
     var water = homeEl.querySelector(".home-water"), items = homeListEl.children;
-    if(!water || items.length < 5) return;
+    var hiitEl = homeListEl.querySelector('[data-protocol="hiit"]');
+    if(!water || !hiitEl || items.length < 2) return;
     var W = window.innerWidth, Hwin = window.innerHeight;
-    var hiit = items[3].getBoundingClientRect(), last = items[4].getBoundingClientRect();
+    var hiit = hiitEl.getBoundingClientRect(), last = items[items.length - 1].getBoundingClientRect();
     var top = Math.round(hiit.top + hiit.height * 0.2);      // haut de l'eau, côté droit
     var H = Math.max(80, Hwin - top);
     var D = Math.max(20, Math.min(H - 20, last.bottom - top)); // fin du fondu, côté gauche
@@ -789,29 +837,36 @@
     var ph = state.sequence[state.idx];
     var proto = PROTOCOLS[state.protocol];
     var isBreath = proto.kind === "breath";
+    var isLungs = proto.kind === "lungs";
 
     var isWater = isBreath;
     var label;
     if(ph.type === "prepare") label = "PRÊT";
+    else if(isLungs) label = BREATH_LABELS[ph.type];
     else if(isBreath) label = BREATH_LABELS[ph.type];
     else if(ph.type === "breathPrep") label = BREATH_LABELS.breathPrep;
     else if(ph.type === "recovery") label = "RÉCUPÉRATION";
     else if(ph.type === "pause") label = "PAUSE";
     else if(ph.type === "hold") label = proto.holdLabel;
     else label = "REPOS";
-    var timerColor = isBreath ? ((ph.type === "in") ? "var(--rest)" : (ph.type === "out") ? "var(--ready)" : "#FFFFFF") : PHASE_COLORS[ph.type];
+    var timerColor = (isBreath || isLungs) ? ((ph.type === "in") ? "var(--rest)" : (ph.type === "out") ? "var(--ready)" : "#FFFFFF") : PHASE_COLORS[ph.type];
 
     breathPhaseLabel.hidden = false;
     breathPhaseLabel.textContent = label;
     breathPhaseLabel.style.color = timerColor;
 
-    clockSvg.style.display = isWater ? "none" : "";
+    clockSvg.style.display = (isWater || isLungs) ? "none" : "";
     breathSvg.style.display = isWater ? "" : "none";
+    lungsSvg.style.display = isLungs ? "" : "none";
     if(isWater) waterFill.setAttribute("fill", PHASE_COLORS[ph.type]);
     var useTwoToneLabel = proto.kind !== "cardio";
     phaseUnit.hidden = useTwoToneLabel;
     phaseUnit.textContent = "secondes";
-    if(!isWater){
+    if(isLungs){
+      setLungsLevel(ph.type === "out" ? 1 : 0);
+      lungsDigit.textContent = String(Math.ceil(ph.dur));
+      lungsDigit.style.fill = timerColor;
+    } else if(!isWater){
       setPieSector(0, PHASE_COLORS[ph.type]);
       pieSector.style.opacity = "1";
       clockDigitFadeEl.style.opacity = "1";
@@ -849,6 +904,8 @@
 
     if(ph.type === "prepare"){
       roundBadge.textContent = "PRÉPARATION";
+    } else if(isLungs){
+      roundBadge.textContent = ph.badge;
     } else if(ph.type === "breathPrep" || ph.type === "recovery"){
       roundBadge.textContent = "\u00a0";
     } else if(ph.type === "pause"){
@@ -872,7 +929,11 @@
     var frac = ph.dur > 0 ? (ph.dur - remaining) / ph.dur : 1;
     var isWater = proto.kind === "breath";
 
-    if(isWater){
+    if(proto.kind === "lungs"){
+      lungsDigit.textContent = String(Math.ceil(remaining));
+      var e = 0.5 - 0.5 * Math.cos(Math.PI * frac);   // remplissage doux, plus lent au début et à la fin
+      setLungsLevel(ph.type === "in" ? e : ph.type === "out" ? 1 - e : 0);
+    } else if(isWater){
       setBreathDigit(String(Math.ceil(remaining)));
 
       var level; // 0 = empty, 1 = full
@@ -949,7 +1010,7 @@
     var isApnea = proto.kind === "apnea";
     var leadsIntoHold = next && next.type === "hold";
 
-    if(proto.kind === "breath"){
+    if(proto.kind === "breath" || proto.kind === "lungs"){
       // no per-second tick in breath mode — only the phase-change beep (advancePhase) plays
     } else if(isApnea && ph.type !== "hold" && leadsIntoHold){
       // décompte vocal avant une apnée : 30, 20, 10, puis 5-1
@@ -994,7 +1055,10 @@
     doneEl.classList.add("active");
     var proto = PROTOCOLS[state.protocol];
     var unit = proto.kind === "breath" ? "cycle" : "round";
-    doneSummary.textContent = (state.totalCycles > 1 && proto.kind === "cardio")
+    var cfgDone = state.configs[state.protocol];
+    doneSummary.textContent = (proto.kind === "lungs")
+      ? proto.name + " · de " + cfgDone.startSec + " s à " + cfgDone.targetSec + " s, " + state.totalRounds + " cycle" + (state.totalRounds > 1 ? "s" : "") + " à " + cfgDone.targetSec + " s"
+      : (state.totalCycles > 1 && proto.kind === "cardio")
       ? proto.name + " · " + state.totalCycles + " cycles de " + state.totalRounds + " rounds complétés"
       : proto.name + " · " + state.totalRounds + " " + unit + (state.totalRounds > 1 ? "s complétés" : " complété");
     var isCarre = state.protocol === "carre";
@@ -1003,7 +1067,9 @@
     document.getElementById("doneO2").style.display = isO2 ? "block" : "none";
     var isCO2 = state.protocol === "co2";
     document.getElementById("doneCO2").style.display = isCO2 ? "block" : "none";
-    document.getElementById("doneDiver").style.display = (isCarre || isO2 || isCO2) ? "none" : "block";
+    var isLungsDone = proto.kind === "lungs";
+    document.getElementById("doneLungs").style.display = isLungsDone ? "block" : "none";
+    document.getElementById("doneDiver").style.display = (isCarre || isO2 || isCO2 || isLungsDone) ? "none" : "block";
     window.ApneeAudio.finBulles(getCtx());
     buzz([120, 80, 120, 80, 250]);
   }

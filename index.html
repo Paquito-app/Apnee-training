@@ -96,6 +96,20 @@
           </g>
         </g>
       </svg>
+      <!-- respiration progressive : poumons qui se remplissent (niveau bleu) et gonflent légèrement -->
+      <svg class="lungs-svg" id="lungsSvg" viewBox="0 0 200 200" style="display:none">
+        <defs>
+          <clipPath id="lungsClip"><path d="M54 44 C50 32 38 28 30 35 C20 45 16 64 16 82 C16 95 23 103 34 101 C44 99 52 95 54 87 Z"></path><path d="M66 44 C70 32 82 28 90 35 C100 45 104 64 104 82 C104 95 97 103 86 101 C76 99 68 95 66 87 Z"></path></clipPath>
+        </defs>
+        <g transform="translate(16 -6) scale(1.4)">
+          <g id="lungsScale">
+            <rect id="lungsFill" x="0" y="102" width="120" height="0" fill="var(--rest)" opacity="0.85" clip-path="url(#lungsClip)"></rect>
+            <g class="lungs-line"><path d="M54 44 C50 32 38 28 30 35 C20 45 16 64 16 82 C16 95 23 103 34 101 C44 99 52 95 54 87 Z"></path><path d="M66 44 C70 32 82 28 90 35 C100 45 104 64 104 82 C104 95 97 103 86 101 C76 99 68 95 66 87 Z"></path></g>
+          </g>
+          <path class="lungs-line" d="M60 12 L60 42 M60 42 Q58 50 48 56 M60 42 Q62 50 72 56"></path>
+        </g>
+        <text id="lungsDigit" class="lungs-digit-svg" x="100" y="192" text-anchor="middle">0</text>
+      </svg>
       <div class="ring-center">
         <div class="phase-unit" id="phaseUnit" hidden>secondes</div>
       </div>
@@ -109,6 +123,11 @@
     <img id="doneLogo" alt="" src="img/plongeur-carre.png">
     <img id="doneCO2" alt="" src="img/plongeur-co2.png">
     <img id="doneO2" alt="" src="img/plongeur-o2.png">
+    <svg id="doneLungs" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><clipPath id="doneLungsClip"><path d="M54 44 C50 32 38 28 30 35 C20 45 16 64 16 82 C16 95 23 103 34 101 C44 99 52 95 54 87 Z"></path><path d="M66 44 C70 32 82 28 90 35 C100 45 104 64 104 82 C104 95 97 103 86 101 C76 99 68 95 66 87 Z"></path></clipPath></defs>
+      <rect x="0" y="28" width="120" height="74" fill="var(--rest)" opacity="0.85" clip-path="url(#doneLungsClip)"></rect>
+      <g class="lungs-line"><path d="M54 44 C50 32 38 28 30 35 C20 45 16 64 16 82 C16 95 23 103 34 101 C44 99 52 95 54 87 Z"></path><path d="M66 44 C70 32 82 28 90 35 C100 45 104 64 104 82 C104 95 97 103 86 101 C76 99 68 95 66 87 Z"></path><path d="M60 12 L60 42 M60 42 Q58 50 48 56 M60 42 Q62 50 72 56"></path></g>
+    </svg>
     <img id="doneDiver" class="done-diver" alt="" src="img/plongeur-hiit.png">
     <h2>Séance terminée</h2>
     <p id="doneSummary"></p>

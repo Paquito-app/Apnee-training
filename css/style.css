@@ -213,6 +213,10 @@ main{
 .clock-digit-svg{font-family:'Baloo 2','Onest',sans-serif;font-weight:800;font-size:76px;transition:fill-opacity .2s linear;}
 .sec-label-svg{font-family:'Onest',sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:lowercase;}
 .breath-svg .ring-bg{fill:none;stroke:none;}
+/* respiration progressive : poumons en trait fin blanc */
+.lungs-line{fill:none;stroke:#F2F4F7;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;}
+.lungs-digit-svg{font-family:'Baloo 2','Onest',sans-serif;font-weight:700;font-size:40px;}
+#doneLungs{display:none;width:200px;height:auto;}
 .water-wave{animation:waterDrift 2.4s linear infinite;}
 @keyframes waterDrift{from{transform:translateX(0)}to{transform:translateX(-50px)}}
 .ring-center{
