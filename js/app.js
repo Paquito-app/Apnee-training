@@ -102,7 +102,8 @@
       fields: [
         {key:"startSec", label:"Durée de départ", hint:"Inspiration et expiration", step:1, min:1, max:30, default:2},
         {key:"targetSec", label:"Durée visée", hint:"+1 s à chaque palier", step:1, min:1, max:30, default:12},
-        {key:"holdSec", label:"Rétention", hint:"Poumons pleins", step:1, min:0, max:30, default:0, zeroLabel:"Aucune"},
+        {key:"holdSec", label:"Rétention poumons pleins", hint:"Après l'inspiration", step:1, min:0, max:30, default:0, zeroLabel:"Aucune"},
+        {key:"holdEmptySec", label:"Rétention poumons vides", hint:"Après l'expiration", step:1, min:0, max:30, default:0, zeroLabel:"Aucune"},
         {key:"reps", label:"Répétitions par palier", hint:"Avant d'ajouter 1 s", step:1, min:1, max:10, default:2, isRounds:true},
         {key:"rounds", label:"Cycles à la durée visée", hint:"Une fois la durée visée atteinte", step:1, min:1, max:50, default:5, isRounds:true}
       ],
@@ -119,6 +120,7 @@
             seq.push({type:"in", dur:d, badge:b});
             if(cfg.holdSec > 0) seq.push({type:"holdFull", dur:cfg.holdSec, badge:b});
             seq.push({type:"out", dur:d, badge:b});
+            if(cfg.holdEmptySec > 0) seq.push({type:"holdEmpty", dur:cfg.holdEmptySec, badge:b});
           }
         }
         for(var c=1;c<=cfg.rounds;c++){
@@ -126,6 +128,7 @@
           seq.push({type:"in", dur:cfg.targetSec, badge:bc});
           if(cfg.holdSec > 0) seq.push({type:"holdFull", dur:cfg.holdSec, badge:bc});
           seq.push({type:"out", dur:cfg.targetSec, badge:bc});
+          if(cfg.holdEmptySec > 0) seq.push({type:"holdEmpty", dur:cfg.holdEmptySec, badge:bc});
         }
         return seq;
       }
